@@ -11,6 +11,7 @@ import { PixelButton } from '@/components/PixelButton';
 import { useQuizStore } from '@/store/quizStore';
 import { useStats } from '@/hooks/useStats';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { getFranchiseTheme } from '@/constants/franchiseThemes';
 
 function valutazione(pct: number): string {
   if (pct === 100) return 'Maestro Anime!';
@@ -24,6 +25,7 @@ export default function RisultatoScreen() {
   const { salvaPartita } = useStats();
 
   const config = useQuizStore((s) => s.config);
+  const theme = getFranchiseTheme(config?.franchiseSlug);
   const questions = useQuizStore((s) => s.questions);
   const risposte = useQuizStore((s) => s.risposte);
   const attemptId = useQuizStore((s) => s.attemptId);
@@ -82,10 +84,10 @@ export default function RisultatoScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.sfondo }]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.titolo}>{valutazione(pct)}</Text>
-        <Animated.Text style={[styles.punteggio, { transform: [{ scale: scoreScale }] }]}>
+        <Text style={[styles.titolo, { color: theme.primario }]}>{valutazione(pct)}</Text>
+        <Animated.Text style={[styles.punteggio, { color: theme.primario, transform: [{ scale: scoreScale }] }]}>
           {punteggio}/{totale}
         </Animated.Text>
         <Text style={styles.pct}>{pct}% di risposte corrette</Text>
