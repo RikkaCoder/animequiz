@@ -19,7 +19,9 @@ function selectTargets(pool: Character[], numero: number, difficolta: Difficolta
 
   for (const [diff, weight] of Object.entries(weights) as [Difficolta, number][]) {
     const bucket = pool.filter((c) => c.difficolta === diff && !used.has(c.id));
-    const count = Math.round(total * weight);
+    const remaining = total - selected.length;
+    if (remaining <= 0) break;
+    const count = Math.min(Math.round(total * weight), remaining);
     const picked = pickRandom(bucket, count);
     picked.forEach((c) => { used.add(c.id); selected.push(c); });
   }
