@@ -19,8 +19,7 @@ function NavigationGuard() {
 
     if (isPasswordRecovery) {
       if ((segments[1] as string) !== 'reset-password') {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        router.replace('/auth/reset-password' as any);
+        router.replace('/auth/reset-password');
       }
       return;
     }
