@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useStats } from '@/hooks/useStats';
 import { useAuth } from '@/hooks/useAuth';
@@ -36,6 +36,15 @@ export default function StatisticheScreen() {
   const { leggiClassifica, leggiPokemonPiuDifficili } = useGlobalStats();
 
   const [tab, setTab] = useState<Tab>('personale');
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+
+  function switchTab(newTab: Tab) {
+    if (newTab === tab) return;
+    Animated.timing(fadeAnim, { toValue: 0, duration: 150, useNativeDriver: true }).start(() => {
+      setTab(newTab);
+      Animated.timing(fadeAnim, { toValue: 1, duration: 150, useNativeDriver: true }).start();
+    });
+  }
 
   const [stats, setStats] = useState<UserStats[]>([]);
   const [topErrori, setTopErrori] = useState<TopErrore[]>([]);
@@ -102,7 +111,7 @@ export default function StatisticheScreen() {
         <View style={styles.tabRow}>
           <TouchableOpacity
             style={[styles.tabBtn, tab === 'personale' && styles.tabBtnActive]}
-            onPress={() => setTab('personale')}
+            onPress={() => switchTab('personale')}
           >
             <Text style={[styles.tabLabel, tab === 'personale' && styles.tabLabelActive]}>
               Le mie
@@ -110,7 +119,7 @@ export default function StatisticheScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.tabBtn, tab === 'globale' && styles.tabBtnActive]}
-            onPress={() => setTab('globale')}
+            onPress={() => switchTab('globale')}
           >
             <Text style={[styles.tabLabel, tab === 'globale' && styles.tabLabelActive]}>
               Globale
@@ -118,7 +127,8 @@ export default function StatisticheScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* TAB PERSONALE */}
+        {/* TAB CONTENT */}
+        <Animated.View style={{ opacity: fadeAnim }}>
         {tab === 'personale' && (
           loadingPersonale ? (
             <LoadingSpinner />
@@ -181,7 +191,6 @@ export default function StatisticheScreen() {
           )
         )}
 
-        {/* TAB GLOBALE */}
         {tab === 'globale' && (
           loadingGlobale ? (
             <LoadingSpinner />
@@ -236,6 +245,7 @@ export default function StatisticheScreen() {
             </>
           )
         )}
+        </Animated.View>
       </ScrollView>
     </SafeAreaView>
   );

@@ -33,11 +33,11 @@ export function OptionButton({ label, state, disabled, onPress }: Props) {
       );
     } else if (state === 'errato') {
       Animated.sequence([
-        Animated.timing(translateX, { toValue: -8, duration: 60, useNativeDriver: true }),
-        Animated.timing(translateX, { toValue: 8, duration: 60, useNativeDriver: true }),
-        Animated.timing(translateX, { toValue: -6, duration: 60, useNativeDriver: true }),
-        Animated.timing(translateX, { toValue: 6, duration: 60, useNativeDriver: true }),
-        Animated.timing(translateX, { toValue: 0, duration: 60, useNativeDriver: true }),
+        Animated.timing(translateX, { toValue: -6, duration: 100, useNativeDriver: true }),
+        Animated.timing(translateX, { toValue: 6, duration: 100, useNativeDriver: true }),
+        Animated.timing(translateX, { toValue: -4, duration: 100, useNativeDriver: true }),
+        Animated.timing(translateX, { toValue: 4, duration: 100, useNativeDriver: true }),
+        Animated.timing(translateX, { toValue: 0, duration: 100, useNativeDriver: true }),
       ]).start();
     }
   }, [state, scale, translateX]);

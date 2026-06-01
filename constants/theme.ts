@@ -19,6 +19,7 @@ export const Colors = {
   rossoErroreChiaro: '#FCEBEB',
   arancioWarn: '#FFB347',
   sfondoWarn: '#3D1A00',
+  grigioDisabled: '#CCCCCC',
   trasparente: 'transparent',
 } as const;
 

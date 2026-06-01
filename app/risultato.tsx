@@ -2,8 +2,8 @@
  * Schermata Risultato. Mostra punteggio, valutazione e riepilogo errori.
  * Salva la partita su Supabase tramite useStats.
  */
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -33,6 +33,16 @@ export default function RisultatoScreen() {
   const totale = questions.length;
   const pct = totale > 0 ? Math.round((punteggio / totale) * 100) : 0;
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+
+  const scoreScale = useRef(new Animated.Value(0.5)).current;
+  useEffect(() => {
+    Animated.spring(scoreScale, {
+      toValue: 1,
+      friction: 5,
+      tension: 200,
+      useNativeDriver: true,
+    }).start();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Salvataggio idempotente: lo stesso attemptId garantisce che un retry
   // non venga conteggiato due volte lato DB.
@@ -75,9 +85,9 @@ export default function RisultatoScreen() {
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.titolo}>{valutazione(pct)}</Text>
-        <Text style={styles.punteggio}>
+        <Animated.Text style={[styles.punteggio, { transform: [{ scale: scoreScale }] }]}>
           {punteggio}/{totale}
-        </Text>
+        </Animated.Text>
         <Text style={styles.pct}>{pct}% di risposte corrette</Text>
 
         {saveStatus === 'saving' && (

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { CharacterCard } from '@/components/CharacterCard';
@@ -77,6 +77,15 @@ export default function QuizScreen() {
 
   const progresso = questions.length > 0 ? (currentIndex + 1) / questions.length : 0;
 
+  const progressAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(progressAnim, {
+      toValue: progresso,
+      duration: 400,
+      useNativeDriver: false,
+    }).start();
+  }, [progresso]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -94,7 +103,9 @@ export default function QuizScreen() {
       </View>
 
       <View style={styles.progressBarBg}>
-        <View style={[styles.progressBarFill, { width: `${progresso * 100}%` }]} />
+        <Animated.View style={[styles.progressBarFill, {
+          width: progressAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+        }]} />
       </View>
 
       <View style={styles.content}>
