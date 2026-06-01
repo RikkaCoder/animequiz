@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "seed": "tsx --env-file=.env scripts/seed_pokemon.ts",
     "sounds": "tsx scripts/generate_sounds.ts",
-    "update-difficulties": "tsx --env-file=.env scripts/update_difficulties.ts"
+    "update-difficulties": "tsx --env-file=.env scripts/update_difficulties.ts",
+    "gen:types": "supabase gen types typescript --project-id uvoklytrnvuoiungwtbl --schema public > types/database.ts"
   },
   "dependencies": {
     "@expo/metro-runtime": "^56.0.13",
