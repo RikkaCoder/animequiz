@@ -1,19 +1,20 @@
 /**
- * Schermata Impostazioni Partita: scelta difficoltà e numero domande,
- * poi costruisce il quiz e naviga alla schermata di gioco.
+ * Schermata Impostazioni Partita: scelta generazione (solo Pokémon),
+ * difficoltà e numero domande, poi costruisce il quiz e naviga alla partita.
  */
-import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { PixelButton } from '@/components/PixelButton';
-import { getCharactersForQuiz } from '@/lib/characters';
-import { buildQuiz, poolSufficiente } from '@/utils/difficulty';
+import { getCharactersByFranchise } from '@/lib/characters';
+import { buildQuiz, filtraPerDifficolta, poolSufficiente } from '@/utils/difficulty';
 import { useQuizStore } from '@/store/quizStore';
 import { QUIZ_LENGTHS, DEFAULT_QUIZ_LENGTH } from '@/constants/config';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { getFranchiseTheme } from '@/constants/franchiseThemes';
-import type { Difficolta } from '@/types';
+import { GENERAZIONI, getNumeroGenerazione } from '@/constants/generazioni';
+import type { Character, Difficolta } from '@/types';
 
 const DIFFICOLTA: Difficolta[] = ['facile', 'medio', 'difficile', 'estremo'];
 
@@ -27,15 +28,83 @@ export default function ImpostazioniScreen() {
   const [numero, setNumero] = useState<number | null>(DEFAULT_QUIZ_LENGTH);
   const [busy, setBusy] = useState(false);
 
+  // Generazioni disponibili (derivate dai personaggi caricati in background)
+  const [generazioniDisponibili, setGenerazioniDisponibili] = useState<number[]>([]);
+  const [generazioniSelezionate, setGenerazioniSelezionate] = useState<number[]>([]);
+
+  // Cache personaggi: evita un secondo fetch quando l'utente clicca "Inizia"
+  const personaggiRef = useRef<Character[]>([]);
+  const fetchRef = useRef<Promise<Character[]> | null>(null);
+
+  useEffect(() => {
+    if (!franchiseId) return;
+    const p = getCharactersByFranchise(franchiseId);
+    fetchRef.current = p;
+    p.then((chars) => {
+      personaggiRef.current = chars;
+      fetchRef.current = null;
+      if (franchiseSlug === 'pokemon') {
+        const genSet = new Set<number>();
+        for (const c of chars) {
+          if (c.numeroOrdine != null) {
+            const g = getNumeroGenerazione(c.numeroOrdine);
+            if (g != null) genSet.add(g);
+          }
+        }
+        const gens = Array.from(genSet).sort((a, b) => a - b);
+        setGenerazioniDisponibili(gens);
+        setGenerazioniSelezionate(gens);
+      }
+    }).catch(() => { fetchRef.current = null; });
+  }, [franchiseId, franchiseSlug]);
+
+  function toggleGenerazione(num: number) {
+    setGenerazioniSelezionate((prev) => {
+      if (prev.includes(num)) {
+        if (prev.length === 1) return prev; // almeno 1 selezionata
+        return prev.filter((g) => g !== num);
+      }
+      return [...prev, num].sort((a, b) => a - b);
+    });
+  }
+
   async function avvia() {
     if (!franchiseId) return;
     setBusy(true);
     try {
-      const pool = await getCharactersForQuiz(franchiseId, difficolta);
+      // Usa la cache; se non disponibile, attende il fetch in corso o ne avvia uno nuovo
+      let pool: Character[];
+      if (personaggiRef.current.length > 0) {
+        pool = personaggiRef.current;
+      } else if (fetchRef.current) {
+        pool = await fetchRef.current;
+        personaggiRef.current = pool;
+      } else {
+        pool = await getCharactersByFranchise(franchiseId);
+        personaggiRef.current = pool;
+      }
+
+      // Filtra per generazione (solo Pokémon con più generazioni disponibili)
+      if (franchiseSlug === 'pokemon' && generazioniDisponibili.length > 1) {
+        const ranges = GENERAZIONI.filter((g) => generazioniSelezionate.includes(g.numero));
+        pool = pool.filter(
+          (c) =>
+            c.numeroOrdine != null &&
+            ranges.some((g) => c.numeroOrdine! >= g.min && c.numeroOrdine! <= g.max)
+        );
+      }
+
+      // Filtra per difficoltà (replica logica server-side di getCharactersForQuiz)
+      pool = filtraPerDifficolta(pool, difficolta);
+
       if (!poolSufficiente(pool)) {
-        Alert.alert('Pochi dati', 'Non ci sono abbastanza personaggi per giocare.');
+        Alert.alert(
+          'Pochi personaggi',
+          'Non ci sono abbastanza personaggi per questa combinazione.\nProva a selezionare più generazioni o una difficoltà diversa.'
+        );
         return;
       }
+
       const n = numero ?? pool.length;
       const questions = buildQuiz(pool, n, difficolta);
       initQuiz({ franchiseId, franchiseSlug: franchiseSlug ?? '', difficolta, numeroDomande: n }, questions);
@@ -47,6 +116,8 @@ export default function ImpostazioniScreen() {
     }
   }
 
+  const mostraGenerazioni = franchiseSlug === 'pokemon' && generazioniDisponibili.length > 1;
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.sfondo }]}>
       {busy && (
@@ -55,8 +126,28 @@ export default function ImpostazioniScreen() {
           <Text style={styles.overlayText}>Carico le domande…</Text>
         </View>
       )}
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         <Text style={[styles.title, { color: theme.primario }]}>Impostazioni</Text>
+
+        {mostraGenerazioni && (
+          <>
+            <Text style={styles.label}>Generazione</Text>
+            <View style={styles.row}>
+              {generazioniDisponibili.map((num) => {
+                const gen = GENERAZIONI.find((g) => g.numero === num)!;
+                return (
+                  <Chip
+                    key={num}
+                    label={gen.label}
+                    active={generazioniSelezionate.includes(num)}
+                    activeColor={theme.primario}
+                    onPress={() => toggleGenerazione(num)}
+                  />
+                );
+              })}
+            </View>
+          </>
+        )}
 
         <Text style={styles.label}>Difficoltà</Text>
         <View style={styles.row}>
@@ -74,7 +165,7 @@ export default function ImpostazioniScreen() {
         </View>
 
         <PixelButton label={busy ? 'Carico…' : 'Inizia'} onPress={avvia} style={{ marginTop: Spacing.lg }} />
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -94,7 +185,7 @@ function Chip({ label, active, activeColor, onPress }: { label: string; active: 
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bluNotte },
-  content: { padding: Spacing.lg, gap: Spacing.sm },
+  content: { padding: Spacing.lg, gap: Spacing.sm, paddingBottom: Spacing.xxl },
   title: { fontSize: Typography.sizes.h1, fontWeight: '800', color: Colors.giallo, marginBottom: Spacing.md },
   label: { color: Colors.bianco, fontWeight: '600', marginTop: Spacing.md },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
@@ -107,7 +198,6 @@ const styles = StyleSheet.create({
     minWidth: 56,
     alignItems: 'center',
   },
-  chipActive: { backgroundColor: Colors.giallo },
   chipPressed: { opacity: 0.75 },
   chipText: {
     color: Colors.bluNotte,

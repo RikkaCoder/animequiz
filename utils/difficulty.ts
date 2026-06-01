@@ -72,3 +72,13 @@ export function buildQuiz(pool: Character[], numero: number, difficolta: Diffico
 export function poolSufficiente(pool: Character[]): boolean {
   return pool.length >= OPTIONS_PER_QUESTION;
 }
+
+/** Replica client-side lo stesso filtro per difficoltà che getCharactersForQuiz fa lato DB. */
+export function filtraPerDifficolta(pool: Character[], difficolta: Difficolta): Character[] {
+  switch (difficolta) {
+    case 'facile':    return pool.filter((c) => c.difficolta === 'facile');
+    case 'medio':     return pool.filter((c) => c.difficolta === 'facile' || c.difficolta === 'medio');
+    case 'difficile': return pool.filter((c) => c.difficolta !== 'estremo');
+    case 'estremo':   return pool;
+  }
+}
