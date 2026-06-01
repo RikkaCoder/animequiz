@@ -13,9 +13,9 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: Colors.grigioMedio,
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="statistiche" options={{ title: 'Statistiche' }} />
-      <Tabs.Screen name="profilo" options={{ title: 'Profilo' }} />
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarAccessibilityLabel: 'Home' }} />
+      <Tabs.Screen name="statistiche" options={{ title: 'Statistiche', tabBarAccessibilityLabel: 'Statistiche' }} />
+      <Tabs.Screen name="profilo" options={{ title: 'Profilo', tabBarAccessibilityLabel: 'Profilo' }} />
     </Tabs>
   );
 }

@@ -262,7 +262,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bluNotte },
-  content: { padding: Spacing.lg, gap: Spacing.md },
+  content: { padding: Spacing.lg, paddingBottom: Spacing.xxl, gap: Spacing.md },
   title: { fontSize: Typography.sizes.h1, fontWeight: '800', color: Colors.giallo },
   info: { color: Colors.grigioMedio, marginTop: Spacing.sm },
   errore: { color: Colors.rossoErrore, textAlign: 'center', fontWeight: '600' },

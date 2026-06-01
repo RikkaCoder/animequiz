@@ -135,7 +135,7 @@ export default function RisultatoScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bluNotte },
-  content: { padding: Spacing.lg, gap: Spacing.sm },
+  content: { padding: Spacing.lg, paddingBottom: Spacing.xxl, gap: Spacing.sm },
   titolo: { fontSize: Typography.sizes.h1, fontWeight: '800', color: Colors.giallo, textAlign: 'center' },
   punteggio: { fontSize: 48, fontWeight: '800', color: Colors.bianco, textAlign: 'center' },
   pct: { color: Colors.grigioMedio, textAlign: 'center', marginBottom: Spacing.md },
