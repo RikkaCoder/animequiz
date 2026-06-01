@@ -25,9 +25,20 @@ export default function QuizScreen() {
   const [scelto, setScelto] = useState<string | null>(null);
   const q = questions[currentIndex];
 
+  const progresso = questions.length > 0 ? (currentIndex + 1) / questions.length : 0;
+  const progressAnim = useRef(new Animated.Value(0)).current;
+
   useEffect(() => {
     if (questions.length === 0) router.replace('/');
   }, [questions.length, router]);
+
+  useEffect(() => {
+    Animated.timing(progressAnim, {
+      toValue: progresso,
+      duration: 400,
+      useNativeDriver: false,
+    }).start();
+  }, [progresso]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!q) return null;
 
@@ -77,17 +88,6 @@ export default function QuizScreen() {
       }
     }, FEEDBACK_DELAY_MS);
   }
-
-  const progresso = questions.length > 0 ? (currentIndex + 1) / questions.length : 0;
-
-  const progressAnim = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(progressAnim, {
-      toValue: progresso,
-      duration: 400,
-      useNativeDriver: false,
-    }).start();
-  }, [progresso]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.sfondo }]}>
