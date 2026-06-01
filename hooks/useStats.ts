@@ -50,30 +50,11 @@ export function useStats() {
 
   const leggiTopErrori = useCallback(
     async (limit = 5): Promise<{ characterId: string; nomeIt: string; errori: number; visti: number }[]> => {
-      const userId = await currentUserId();
-      if (!userId) return [];
-
-      const { data: errors } = await supabase
-        .from('character_errors')
-        .select('character_id, volte_errato, volte_visto')
-        .eq('user_id', userId)
-        .gt('volte_errato', 0)
-        .order('volte_errato', { ascending: false })
-        .limit(limit);
-
-      if (!errors?.length) return [];
-
-      const ids = errors.map((e) => e.character_id);
-      const { data: chars } = await supabase
-        .from('characters')
-        .select('id, nome_it')
-        .in('id', ids);
-
-      const nameMap = new Map(chars?.map((c) => [c.id, c.nome_it]) ?? []);
-
-      return errors.map((row) => ({
+      const { data } = await supabase.rpc('top_errori_utente', { p_limit: limit });
+      if (!data?.length) return [];
+      return data.map((row) => ({
         characterId: row.character_id,
-        nomeIt: nameMap.get(row.character_id) ?? '—',
+        nomeIt: row.nome_it,
         errori: row.volte_errato,
         visti: row.volte_visto,
       }));

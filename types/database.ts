@@ -162,6 +162,15 @@ export interface Database {
         };
         Returns: Database['public']['Tables']['user_stats']['Row'];
       };
+      top_errori_utente: {
+        Args: { p_limit?: number };
+        Returns: {
+          character_id: string;
+          nome_it: string;
+          volte_errato: number;
+          volte_visto: number;
+        }[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
