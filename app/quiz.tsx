@@ -8,11 +8,14 @@ import { useQuizStore } from '@/store/quizStore';
 import { useSound } from '@/hooks/useSound';
 import { FEEDBACK_DELAY_MS } from '@/constants/config';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { getFranchiseTheme } from '@/constants/franchiseThemes';
 
 export default function QuizScreen() {
   const router = useRouter();
   const { playCorrect, playWrong } = useSound();
 
+  const config = useQuizStore((s) => s.config);
+  const theme = getFranchiseTheme(config?.franchiseSlug);
   const questions = useQuizStore((s) => s.questions);
   const currentIndex = useQuizStore((s) => s.currentIndex);
   const answer = useQuizStore((s) => s.answer);
@@ -22,9 +25,20 @@ export default function QuizScreen() {
   const [scelto, setScelto] = useState<string | null>(null);
   const q = questions[currentIndex];
 
+  const progresso = questions.length > 0 ? (currentIndex + 1) / questions.length : 0;
+  const progressAnim = useRef(new Animated.Value(0)).current;
+
   useEffect(() => {
     if (questions.length === 0) router.replace('/');
   }, [questions.length, router]);
+
+  useEffect(() => {
+    Animated.timing(progressAnim, {
+      toValue: progresso,
+      duration: 400,
+      useNativeDriver: false,
+    }).start();
+  }, [progresso]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!q) return null;
 
@@ -75,19 +89,8 @@ export default function QuizScreen() {
     }, FEEDBACK_DELAY_MS);
   }
 
-  const progresso = questions.length > 0 ? (currentIndex + 1) / questions.length : 0;
-
-  const progressAnim = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(progressAnim, {
-      toValue: progresso,
-      duration: 400,
-      useNativeDriver: false,
-    }).start();
-  }, [progresso]); // eslint-disable-line react-hooks/exhaustive-deps
-
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.sfondo }]}>
       <View style={styles.header}>
         <Pressable
           onPress={handleEsci}
@@ -98,13 +101,14 @@ export default function QuizScreen() {
         >
           <Text style={styles.esciLabel}>✕</Text>
         </Pressable>
-        <Text style={styles.counter}>{currentIndex + 1} / {questions.length}</Text>
+        <Text style={[styles.counter, { color: theme.primario }]}>{currentIndex + 1} / {questions.length}</Text>
         <View style={styles.esciBtn} />
       </View>
 
       <View style={styles.progressBarBg}>
         <Animated.View style={[styles.progressBarFill, {
           width: progressAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+          backgroundColor: theme.primario,
         }]} />
       </View>
 

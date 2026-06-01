@@ -12,14 +12,16 @@ import { buildQuiz, poolSufficiente } from '@/utils/difficulty';
 import { useQuizStore } from '@/store/quizStore';
 import { QUIZ_LENGTHS, DEFAULT_QUIZ_LENGTH } from '@/constants/config';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { getFranchiseTheme } from '@/constants/franchiseThemes';
 import type { Difficolta } from '@/types';
 
 const DIFFICOLTA: Difficolta[] = ['facile', 'medio', 'difficile', 'estremo'];
 
 export default function ImpostazioniScreen() {
-  const { franchiseId } = useLocalSearchParams<{ franchiseId: string }>();
+  const { franchiseId, franchiseSlug } = useLocalSearchParams<{ franchiseId: string; franchiseSlug: string }>();
   const router = useRouter();
   const initQuiz = useQuizStore((s) => s.initQuiz);
+  const theme = getFranchiseTheme(franchiseSlug);
 
   const [difficolta, setDifficolta] = useState<Difficolta>('medio');
   const [numero, setNumero] = useState<number | null>(DEFAULT_QUIZ_LENGTH);
@@ -36,7 +38,7 @@ export default function ImpostazioniScreen() {
       }
       const n = numero ?? pool.length;
       const questions = buildQuiz(pool, n, difficolta);
-      initQuiz({ franchiseId, difficolta, numeroDomande: n }, questions);
+      initQuiz({ franchiseId, franchiseSlug: franchiseSlug ?? '', difficolta, numeroDomande: n }, questions);
       router.replace('/quiz');
     } catch (e) {
       Alert.alert('Errore', e instanceof Error ? e.message : 'Riprova');
@@ -46,7 +48,7 @@ export default function ImpostazioniScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.sfondo }]}>
       {busy && (
         <View style={styles.overlay}>
           <ActivityIndicator size="large" color={Colors.giallo} />
@@ -54,21 +56,21 @@ export default function ImpostazioniScreen() {
         </View>
       )}
       <View style={styles.content}>
-        <Text style={styles.title}>Impostazioni</Text>
+        <Text style={[styles.title, { color: theme.primario }]}>Impostazioni</Text>
 
         <Text style={styles.label}>Difficoltà</Text>
         <View style={styles.row}>
           {DIFFICOLTA.map((d) => (
-            <Chip key={d} label={d} active={d === difficolta} onPress={() => setDifficolta(d)} />
+            <Chip key={d} label={d} active={d === difficolta} activeColor={theme.primario} onPress={() => setDifficolta(d)} />
           ))}
         </View>
 
         <Text style={styles.label}>Numero di domande</Text>
         <View style={styles.row}>
           {QUIZ_LENGTHS.map((n) => (
-            <Chip key={n} label={String(n)} active={n === numero} onPress={() => setNumero(n)} />
+            <Chip key={n} label={String(n)} active={n === numero} activeColor={theme.primario} onPress={() => setNumero(n)} />
           ))}
-          <Chip label="Tutti" active={numero === null} onPress={() => setNumero(null)} />
+          <Chip label="Tutti" active={numero === null} activeColor={theme.primario} onPress={() => setNumero(null)} />
         </View>
 
         <PixelButton label={busy ? 'Carico…' : 'Inizia'} onPress={avvia} style={{ marginTop: Spacing.lg }} />
@@ -77,13 +79,13 @@ export default function ImpostazioniScreen() {
   );
 }
 
-function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+function Chip({ label, active, activeColor, onPress }: { label: string; active: boolean; activeColor: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      style={({ pressed }) => [styles.chip, active && styles.chipActive, pressed && styles.chipPressed]}
+      style={({ pressed }) => [styles.chip, active && { backgroundColor: activeColor }, pressed && styles.chipPressed]}
     >
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>

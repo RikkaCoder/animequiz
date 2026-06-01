@@ -73,6 +73,7 @@ export interface AnswerResult {
 /** Configurazione scelta dall'utente prima di iniziare. */
 export interface QuizConfig {
   franchiseId: string;
+  franchiseSlug: string;
   difficolta: Difficolta;
   numeroDomande: number;
 }

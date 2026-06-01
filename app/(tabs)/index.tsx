@@ -10,6 +10,7 @@ import { PixelButton } from '@/components/PixelButton';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { getFranchisesAttivi } from '@/lib/characters';
 import { Colors, Spacing, Typography } from '@/constants/theme';
+import { getFranchiseTheme } from '@/constants/franchiseThemes';
 import type { Franchise } from '@/types';
 
 export default function HomeScreen() {
@@ -51,20 +52,24 @@ export default function HomeScreen() {
             <Text style={styles.emptyText}>Torna più tardi, stiamo aggiungendo nuovi franchise!</Text>
           </View>
         ) : (
-          franchises.map((f) => (
-            <View key={f.id} style={styles.franchiseCard}>
-              <Text style={styles.franchiseName}>{f.nome}</Text>
-              <PixelButton
-                label="Gioca"
-                onPress={() =>
-                  router.push({
-                    pathname: '/impostazioni',
-                    params: { franchiseId: f.id },
-                  })
-                }
-              />
-            </View>
-          ))
+          franchises.map((f) => {
+            const theme = getFranchiseTheme(f.slug);
+            return (
+              <View key={f.id} style={[styles.franchiseCard, { backgroundColor: theme.card }]}>
+                <Text style={styles.franchiseEmoji}>{theme.emoji}</Text>
+                <Text style={[styles.franchiseName, { color: theme.testoCard }]}>{f.nome}</Text>
+                <PixelButton
+                  label="Gioca"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/impostazioni',
+                      params: { franchiseId: f.id, franchiseSlug: f.slug },
+                    })
+                  }
+                />
+              </View>
+            );
+          })
         )}
       </ScrollView>
     </SafeAreaView>
@@ -96,14 +101,17 @@ const styles = StyleSheet.create({
   emptyTitle: { color: Colors.bianco, fontWeight: '700', fontSize: Typography.sizes.h3, textAlign: 'center' },
   emptyText: { color: Colors.grigioMedio, textAlign: 'center', fontSize: Typography.sizes.small },
   franchiseCard: {
-    backgroundColor: Colors.bianco,
     borderRadius: 16,
     padding: Spacing.lg,
-    gap: Spacing.md,
+    gap: Spacing.sm,
+  },
+  franchiseEmoji: {
+    fontSize: 48,
+    textAlign: 'center',
   },
   franchiseName: {
     fontSize: Typography.sizes.h2,
-    fontWeight: '700',
-    color: Colors.bluNotte,
+    fontWeight: '800',
+    textAlign: 'center',
   },
 });
