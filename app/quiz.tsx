@@ -80,7 +80,13 @@ export default function QuizScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={handleEsci} style={styles.esciBtn} hitSlop={12}>
+        <Pressable
+          onPress={handleEsci}
+          style={({ pressed }) => [styles.esciBtn, pressed && styles.esciPressed]}
+          hitSlop={16}
+          accessibilityRole="button"
+          accessibilityLabel="Esci dalla partita"
+        >
           <Text style={styles.esciLabel}>✕</Text>
         </Pressable>
         <Text style={styles.counter}>{currentIndex + 1} / {questions.length}</Text>
@@ -122,8 +128,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.sm,
   },
-  esciBtn: { width: 36, alignItems: 'center' },
-  esciLabel: { color: Colors.grigioMedio, fontSize: 20, fontWeight: '600' },
+  esciBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  esciPressed: { opacity: 0.6 },
+  esciLabel: { color: Colors.bianco, fontSize: 24, fontWeight: '700' },
   counter: { color: Colors.giallo, fontWeight: '700', fontSize: Typography.sizes.body },
   progressBarBg: {
     height: 4,

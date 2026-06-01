@@ -61,7 +61,10 @@ export default function OnboardingScreen() {
           maxLength={20}
           autoCapitalize="none"
           autoFocus
+          accessibilityLabel="Nickname"
+          accessibilityHint="Inserisci il tuo nome nel quiz, massimo 20 caratteri"
         />
+        <Text style={styles.nicknameCounter}>{nickname.length}/20</Text>
 
         <Text style={styles.label}>Avatar</Text>
         <View style={styles.avatarGrid}>
@@ -111,6 +114,12 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   label: { color: Colors.bianco, fontWeight: '600' },
+  nicknameCounter: {
+    textAlign: 'right',
+    color: Colors.grigioMedio,
+    fontSize: Typography.sizes.tiny,
+    marginTop: -Spacing.xs,
+  },
   input: {
     backgroundColor: Colors.bianco,
     borderRadius: Radius.md,

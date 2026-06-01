@@ -3,7 +3,7 @@
  * Salva la partita su Supabase tramite useStats.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -80,12 +80,25 @@ export default function RisultatoScreen() {
         </Text>
         <Text style={styles.pct}>{pct}% di risposte corrette</Text>
 
+        {saveStatus === 'saving' && (
+          <View style={styles.savingBox}>
+            <ActivityIndicator size="small" color={Colors.giallo} />
+            <Text style={styles.savingText}>Salvataggio in corso…</Text>
+          </View>
+        )}
+
         {saveStatus === 'error' && (
           <View style={styles.saveErrorBox}>
             <Text style={styles.saveErrorText}>
               ⚠️ Statistiche non salvate. Controlla la connessione.
             </Text>
-            <Pressable onPress={salva} style={styles.retryBtn} hitSlop={8}>
+            <Pressable
+              onPress={salva}
+              style={({ pressed }) => [styles.retryBtn, pressed && styles.retryBtnPressed]}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Riprova salvataggio statistiche"
+            >
               <Text style={styles.retryLabel}>Riprova salvataggio</Text>
             </Pressable>
           </View>
@@ -116,22 +129,34 @@ const styles = StyleSheet.create({
   titolo: { fontSize: Typography.sizes.h1, fontWeight: '800', color: Colors.giallo, textAlign: 'center' },
   punteggio: { fontSize: 48, fontWeight: '800', color: Colors.bianco, textAlign: 'center' },
   pct: { color: Colors.grigioMedio, textAlign: 'center', marginBottom: Spacing.md },
+  savingBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.sm,
+  },
+  savingText: { color: Colors.grigioMedio, fontSize: Typography.sizes.small },
   saveErrorBox: {
-    backgroundColor: '#3D1A00',
+    backgroundColor: Colors.sfondoWarn,
     borderRadius: Radius.md,
     padding: Spacing.md,
     gap: Spacing.sm,
   },
-  saveErrorText: { color: '#FFB347', fontSize: Typography.sizes.small, textAlign: 'center' },
+  saveErrorText: { color: Colors.arancioWarn, fontSize: Typography.sizes.small, textAlign: 'center' },
   retryBtn: {
     alignSelf: 'center',
     paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: Spacing.lg,
     borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: '#FFB347',
+    borderWidth: 2,
+    borderColor: Colors.arancioWarn,
+    backgroundColor: Colors.sfondoWarn,
+    minHeight: 44,
+    justifyContent: 'center',
   },
-  retryLabel: { color: '#FFB347', fontWeight: '700', fontSize: Typography.sizes.small },
+  retryBtnPressed: { opacity: 0.75 },
+  retryLabel: { color: Colors.arancioWarn, fontWeight: '700', fontSize: Typography.sizes.small },
   erroriBox: { backgroundColor: Colors.bianco, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.sm },
   erroriTitolo: { fontWeight: '700', color: Colors.bluNotte },
   erroreRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },

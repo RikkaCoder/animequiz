@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View, ActivityIndicator } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useStats } from '@/hooks/useStats';
 import { useAuth } from '@/hooks/useAuth';
 import { useGlobalStats } from '@/hooks/useGlobalStats';
+import { LoadingSpinner } from '@/components/LoadingSpinner';
+import { PixelButton } from '@/components/PixelButton';
 import { AVATAR_EMOJI } from '@/constants/config';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import type { ClassificaEntry, PokemonDifficile } from '@/hooks/useGlobalStats';
@@ -45,23 +47,35 @@ export default function StatisticheScreen() {
   const [loadingGlobale, setLoadingGlobale] = useState(true);
   const [erroreGlobale, setErroreGlobale] = useState(false);
 
-  useEffect(() => {
-    if (!user) { setLoadingPersonale(false); return; }
+  const caricaPersonale = useCallback(() => {
+    if (!user) return;
     setErrorePersonale(false);
+    setLoadingPersonale(true);
     Promise.all([leggiStats(), leggiTopErrori(5)])
       .then(([s, e]) => { setStats(s); setTopErrori(e); })
       .catch(() => setErrorePersonale(true))
       .finally(() => setLoadingPersonale(false));
-  }, [user]);
+  }, [user, leggiStats, leggiTopErrori]);
 
-  useEffect(() => {
-    if (!user) { setLoadingGlobale(false); return; }
+  const caricaGlobale = useCallback(() => {
+    if (!user) return;
     setErroreGlobale(false);
+    setLoadingGlobale(true);
     Promise.all([leggiClassifica(), leggiPokemonPiuDifficili(5)])
       .then(([c, p]) => { setClassifica(c); setPokemonDifficili(p); })
       .catch(() => setErroreGlobale(true))
       .finally(() => setLoadingGlobale(false));
-  }, [user]);
+  }, [user, leggiClassifica, leggiPokemonPiuDifficili]);
+
+  useEffect(() => {
+    if (!user) { setLoadingPersonale(false); return; }
+    caricaPersonale();
+  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!user) { setLoadingGlobale(false); return; }
+    caricaGlobale();
+  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const totPartite = stats.reduce((acc, s) => acc + s.partiteGiocate, 0);
   const totCorrette = stats.reduce((acc, s) => acc + s.risposteCorrette, 0);
@@ -107,11 +121,19 @@ export default function StatisticheScreen() {
         {/* TAB PERSONALE */}
         {tab === 'personale' && (
           loadingPersonale ? (
-            <ActivityIndicator color={Colors.giallo} style={{ marginTop: Spacing.xl }} />
+            <LoadingSpinner />
           ) : errorePersonale ? (
-            <Text style={styles.errore}>Impossibile caricare le statistiche. Controlla la connessione.</Text>
+            <View style={styles.erroreBox}>
+              <Text style={styles.erroreEmoji}>⚠️</Text>
+              <Text style={styles.errore}>Impossibile caricare le statistiche.</Text>
+              <PixelButton label="Riprova" onPress={caricaPersonale} />
+            </View>
           ) : stats.length === 0 ? (
-            <Text style={styles.info}>Gioca la tua prima partita per vedere le statistiche!</Text>
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyEmoji}>🎮</Text>
+              <Text style={styles.emptyTitle}>Nessuna partita ancora</Text>
+              <Text style={styles.emptyText}>Completa il tuo primo quiz per vedere le statistiche!</Text>
+            </View>
           ) : (
             <>
               <View style={styles.card}>
@@ -162,15 +184,23 @@ export default function StatisticheScreen() {
         {/* TAB GLOBALE */}
         {tab === 'globale' && (
           loadingGlobale ? (
-            <ActivityIndicator color={Colors.giallo} style={{ marginTop: Spacing.xl }} />
+            <LoadingSpinner />
           ) : erroreGlobale ? (
-            <Text style={styles.errore}>Impossibile caricare le statistiche globali.</Text>
+            <View style={styles.erroreBox}>
+              <Text style={styles.erroreEmoji}>⚠️</Text>
+              <Text style={styles.errore}>Impossibile caricare le statistiche globali.</Text>
+              <PixelButton label="Riprova" onPress={caricaGlobale} />
+            </View>
           ) : (
             <>
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>🏆 Classifica</Text>
                 {classifica.length === 0 ? (
-                  <Text style={styles.info}>Nessun dato ancora.</Text>
+                  <View style={styles.emptyBoxCard}>
+                    <Text style={styles.emptyEmoji}>🏆</Text>
+                    <Text style={styles.emptyTitleDark}>Classifica vuota</Text>
+                    <Text style={styles.emptyTextDark}>Sii il primo a giocare!</Text>
+                  </View>
                 ) : (
                   classifica.map((entry) => (
                     <View key={`${entry.userId}-${entry.difficolta}`} style={styles.classificaRow}>
@@ -225,7 +255,16 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.lg, gap: Spacing.md },
   title: { fontSize: Typography.sizes.h1, fontWeight: '800', color: Colors.giallo },
   info: { color: Colors.grigioMedio, marginTop: Spacing.sm },
-  errore: { color: Colors.rossoErrore, marginTop: Spacing.md, textAlign: 'center' },
+  errore: { color: Colors.rossoErrore, textAlign: 'center', fontWeight: '600' },
+  erroreBox: { alignItems: 'center', gap: Spacing.sm, marginTop: Spacing.lg },
+  erroreEmoji: { fontSize: 36 },
+  emptyBox: { alignItems: 'center', gap: Spacing.sm, marginTop: Spacing.xl, marginBottom: Spacing.md },
+  emptyEmoji: { fontSize: 48 },
+  emptyTitle: { color: Colors.bianco, fontWeight: '700', fontSize: Typography.sizes.body, textAlign: 'center' },
+  emptyText: { color: Colors.grigioMedio, textAlign: 'center', fontSize: Typography.sizes.small },
+  emptyBoxCard: { alignItems: 'center', gap: Spacing.xs, paddingVertical: Spacing.md },
+  emptyTitleDark: { color: Colors.grigioScuro, fontWeight: '700', fontSize: Typography.sizes.body },
+  emptyTextDark: { color: Colors.grigioMedio, fontSize: Typography.sizes.small },
   tabRow: { flexDirection: 'row', gap: Spacing.sm },
   tabBtn: {
     flex: 1,

@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { PixelButton } from '@/components/PixelButton';
+import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { getFranchisesAttivi } from '@/lib/characters';
 import { Colors, Spacing, Typography } from '@/constants/theme';
 import type { Franchise } from '@/types';
@@ -35,14 +36,20 @@ export default function HomeScreen() {
         <Text style={styles.subtitle}>Indovina il personaggio!</Text>
 
         {loading ? (
-          <Text style={styles.info}>Caricamento…</Text>
+          <LoadingSpinner />
         ) : errore ? (
           <View style={styles.erroreBox}>
+            <Text style={styles.erroreEmoji}>⚠️</Text>
             <Text style={styles.erroreText}>Impossibile caricare i contenuti.</Text>
+            <Text style={styles.erroreHint}>Controlla la connessione e riprova.</Text>
             <PixelButton label="Riprova" onPress={carica} />
           </View>
         ) : franchises.length === 0 ? (
-          <Text style={styles.info}>Nessun franchise disponibile al momento.</Text>
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyEmoji}>🎮</Text>
+            <Text style={styles.emptyTitle}>Nessun contenuto disponibile</Text>
+            <Text style={styles.emptyText}>Torna più tardi, stiamo aggiungendo nuovi franchise!</Text>
+          </View>
         ) : (
           franchises.map((f) => (
             <View key={f.id} style={styles.franchiseCard}>
@@ -80,8 +87,14 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
   },
   info: { color: Colors.bianco, textAlign: 'center' },
-  erroreBox: { alignItems: 'center', gap: Spacing.md, marginTop: Spacing.lg },
-  erroreText: { color: Colors.grigioMedio, textAlign: 'center' },
+  erroreBox: { alignItems: 'center', gap: Spacing.sm, marginTop: Spacing.lg },
+  erroreEmoji: { fontSize: 36 },
+  erroreText: { color: Colors.rossoErrore, textAlign: 'center', fontWeight: '700', fontSize: Typography.sizes.body },
+  erroreHint: { color: Colors.rossoErrore, textAlign: 'center', fontSize: Typography.sizes.small, marginBottom: Spacing.xs },
+  emptyBox: { alignItems: 'center', gap: Spacing.sm, marginTop: Spacing.xl },
+  emptyEmoji: { fontSize: 48 },
+  emptyTitle: { color: Colors.bianco, fontWeight: '700', fontSize: Typography.sizes.h3, textAlign: 'center' },
+  emptyText: { color: Colors.grigioMedio, textAlign: 'center', fontSize: Typography.sizes.small },
   franchiseCard: {
     backgroundColor: Colors.bianco,
     borderRadius: 16,
