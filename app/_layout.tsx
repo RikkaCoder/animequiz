@@ -2,10 +2,11 @@ import { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+import { ProfileProvider } from '@/contexts/ProfileContext';
 import { useProfile } from '@/hooks/useProfile';
 
 function NavigationGuard() {
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { isAuthenticated, loading: authLoading, isPasswordRecovery } = useAuth();
   const { profile, loading: profileLoading } = useProfile();
   const segments = useSegments();
   const router = useRouter();
@@ -16,6 +17,14 @@ function NavigationGuard() {
     const inAuth = segments[0] === 'auth';
     const inOnboarding = segments[0] === 'onboarding';
 
+    if (isPasswordRecovery) {
+      if ((segments[1] as string) !== 'reset-password') {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        router.replace('/auth/reset-password' as any);
+      }
+      return;
+    }
+
     if (!isAuthenticated) {
       if (!inAuth) router.replace('/auth/login');
     } else if (!profile) {
@@ -23,7 +32,7 @@ function NavigationGuard() {
     } else {
       if (inAuth || inOnboarding) router.replace('/');
     }
-  }, [isAuthenticated, authLoading, profile, profileLoading, segments, router]);
+  }, [isAuthenticated, authLoading, profile, profileLoading, isPasswordRecovery, segments, router]);
 
   return (
     <>
@@ -43,7 +52,9 @@ function NavigationGuard() {
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <NavigationGuard />
+      <ProfileProvider>
+        <NavigationGuard />
+      </ProfileProvider>
     </AuthProvider>
   );
 }
