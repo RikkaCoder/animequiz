@@ -1,47 +1,17 @@
-/**
- * Hook per gli effetti sonori delle risposte (expo-av).
- * I suoni sono precaricati e riutilizzati per evitare latenza.
- */
-import { useEffect, useRef } from 'react';
-import { Audio } from 'expo-av';
+import { useAudioPlayer } from 'expo-audio';
 
 export function useSound() {
-  const correctRef = useRef<Audio.Sound | null>(null);
-  const wrongRef = useRef<Audio.Sound | null>(null);
+  const correctPlayer = useAudioPlayer(require('../assets/sounds/correct.wav'));
+  const wrongPlayer = useAudioPlayer(require('../assets/sounds/wrong.wav'));
 
-  useEffect(() => {
-    let mounted = true;
-
-    async function load() {
-      const correct = await Audio.Sound.createAsync(
-        require('../assets/sounds/correct.wav')
-      );
-      const wrong = await Audio.Sound.createAsync(
-        require('../assets/sounds/wrong.wav')
-      );
-      if (mounted) {
-        correctRef.current = correct.sound;
-        wrongRef.current = wrong.sound;
-      } else {
-        await correct.sound.unloadAsync();
-        await wrong.sound.unloadAsync();
-      }
-    }
-
-    load();
-    return () => {
-      mounted = false;
-      correctRef.current?.unloadAsync();
-      wrongRef.current?.unloadAsync();
-    };
-  }, []);
-
-  async function playCorrect() {
-    await correctRef.current?.replayAsync();
+  function playCorrect() {
+    correctPlayer.seekTo(0);
+    correctPlayer.play();
   }
 
-  async function playWrong() {
-    await wrongRef.current?.replayAsync();
+  function playWrong() {
+    wrongPlayer.seekTo(0);
+    wrongPlayer.play();
   }
 
   return { playCorrect, playWrong };
