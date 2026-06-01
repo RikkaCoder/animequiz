@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { CharacterCard } from '@/components/CharacterCard';
@@ -29,16 +29,23 @@ export default function QuizScreen() {
   if (!q) return null;
 
   function handleEsci() {
+    const esci = () => { reset(); router.replace('/'); };
+
+    if (Platform.OS === 'web') {
+      // Alert.alert con più bottoni non è affidabile su react-native-web:
+      // usa la conferma nativa del browser.
+      if (window.confirm('Vuoi davvero uscire? I progressi non verranno salvati.')) {
+        esci();
+      }
+      return;
+    }
+
     Alert.alert(
       'Abbandona partita',
       'Vuoi davvero uscire? I progressi non verranno salvati.',
       [
         { text: 'Continua', style: 'cancel' },
-        {
-          text: 'Esci',
-          style: 'destructive',
-          onPress: () => { reset(); router.replace('/'); },
-        },
+        { text: 'Esci', style: 'destructive', onPress: esci },
       ]
     );
   }
