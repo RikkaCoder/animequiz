@@ -2,8 +2,8 @@
  * Schermata Risultato. Mostra punteggio, valutazione e riepilogo errori.
  * Salva la partita su Supabase tramite useStats.
  */
-import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -26,22 +26,31 @@ export default function RisultatoScreen() {
   const config = useQuizStore((s) => s.config);
   const questions = useQuizStore((s) => s.questions);
   const risposte = useQuizStore((s) => s.risposte);
+  const attemptId = useQuizStore((s) => s.attemptId);
   const reset = useQuizStore((s) => s.reset);
 
   const punteggio = risposte.filter((r) => r.corretto).length;
   const totale = questions.length;
   const pct = totale > 0 ? Math.round((punteggio / totale) * 100) : 0;
-  const [saveError, setSaveError] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+
+  // Salvataggio idempotente: lo stesso attemptId garantisce che un retry
+  // non venga conteggiato due volte lato DB.
+  const salva = useCallback(() => {
+    if (!config || !attemptId) return;
+    setSaveStatus('saving');
+    salvaPartita({
+      attemptId,
+      franchiseId: config.franchiseId,
+      difficolta: config.difficolta,
+      risposte,
+    })
+      .then(() => setSaveStatus('saved'))
+      .catch(() => setSaveStatus('error'));
+  }, [config, attemptId, risposte, salvaPartita]);
 
   useEffect(() => {
-    if (config) {
-      salvaPartita({
-        franchiseId: config.franchiseId,
-        difficolta: config.difficolta,
-        risposte,
-        punteggio,
-      }).catch(() => setSaveError(true));
-    }
+    salva();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -71,11 +80,14 @@ export default function RisultatoScreen() {
         </Text>
         <Text style={styles.pct}>{pct}% di risposte corrette</Text>
 
-        {saveError && (
+        {saveStatus === 'error' && (
           <View style={styles.saveErrorBox}>
             <Text style={styles.saveErrorText}>
               ⚠️ Statistiche non salvate. Controlla la connessione.
             </Text>
+            <Pressable onPress={salva} style={styles.retryBtn} hitSlop={8}>
+              <Text style={styles.retryLabel}>Riprova salvataggio</Text>
+            </Pressable>
           </View>
         )}
 
@@ -108,8 +120,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#3D1A00',
     borderRadius: Radius.md,
     padding: Spacing.md,
+    gap: Spacing.sm,
   },
   saveErrorText: { color: '#FFB347', fontSize: Typography.sizes.small, textAlign: 'center' },
+  retryBtn: {
+    alignSelf: 'center',
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: '#FFB347',
+  },
+  retryLabel: { color: '#FFB347', fontWeight: '700', fontSize: Typography.sizes.small },
   erroriBox: { backgroundColor: Colors.bianco, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.sm },
   erroriTitolo: { fontWeight: '700', color: Colors.bluNotte },
   erroreRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },

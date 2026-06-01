@@ -7,6 +7,14 @@
 
 export type Difficolta = 'facile' | 'medio' | 'difficile' | 'estremo';
 
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
 export interface Database {
   public: {
     Tables: {
@@ -118,9 +126,43 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['character_errors']['Insert']>;
         Relationships: [];
       };
+      quiz_attempts: {
+        Row: {
+          id: string;
+          user_id: string;
+          franchise_id: string;
+          difficolta: Difficolta;
+          domande: number;
+          corrette: number;
+          punteggio: number;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          user_id: string;
+          franchise_id: string;
+          difficolta: Difficolta;
+          domande: number;
+          corrette: number;
+          punteggio: number;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['quiz_attempts']['Insert']>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      salva_partita: {
+        Args: {
+          p_attempt_id: string;
+          p_franchise_id: string;
+          p_difficolta: Difficolta;
+          p_risposte: Json;
+        };
+        Returns: Database['public']['Tables']['user_stats']['Row'];
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };

@@ -9,78 +9,30 @@ async function currentUserId(): Promise<string | null> {
 }
 
 interface SaveResultArgs {
+  attemptId: string;
   franchiseId: string;
   difficolta: Difficolta;
   risposte: AnswerResult[];
-  punteggio: number;
 }
 
 export function useStats() {
+  /**
+   * Salva la partita in un'unica transazione atomica e idempotente lato DB
+   * (RPC salva_partita). L'attemptId rende sicuro il retry: reinviare la stessa
+   * partita non incrementa le statistiche due volte.
+   */
   const salvaPartita = useCallback(
-    async ({ franchiseId, difficolta, risposte, punteggio }: SaveResultArgs) => {
-      const userId = await currentUserId();
-      if (!userId) return;
-
-      const { data: existing } = await supabase
-        .from('user_stats')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('franchise_id', franchiseId)
-        .eq('difficolta', difficolta)
-        .maybeSingle();
-
-      const corrette = risposte.filter((r) => r.corretto).length;
-
-      const domande = risposte.length;
-
-      if (existing) {
-        await supabase
-          .from('user_stats')
-          .update({
-            partite_giocate: existing.partite_giocate + 1,
-            risposte_corrette: existing.risposte_corrette + corrette,
-            domande_totali: existing.domande_totali + domande,
-            record_punteggio: Math.max(existing.record_punteggio, punteggio),
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', existing.id);
-      } else {
-        await supabase.from('user_stats').insert({
-          user_id: userId,
-          franchise_id: franchiseId,
-          difficolta,
-          partite_giocate: 1,
-          risposte_corrette: corrette,
-          domande_totali: domande,
-          record_punteggio: punteggio,
-        });
-      }
-
-      for (const r of risposte) {
-        const { data: ce } = await supabase
-          .from('character_errors')
-          .select('*')
-          .eq('user_id', userId)
-          .eq('character_id', r.characterId)
-          .maybeSingle();
-
-        if (ce) {
-          await supabase
-            .from('character_errors')
-            .update({
-              volte_visto: ce.volte_visto + 1,
-              volte_errato: ce.volte_errato + (r.corretto ? 0 : 1),
-            })
-            .eq('id', ce.id);
-        } else {
-          await supabase.from('character_errors').insert({
-            user_id: userId,
-            character_id: r.characterId,
-            volte_visto: 1,
-            volte_errato: r.corretto ? 0 : 1,
-          });
-        }
-      }
+    async ({ attemptId, franchiseId, difficolta, risposte }: SaveResultArgs) => {
+      const { error } = await supabase.rpc('salva_partita', {
+        p_attempt_id: attemptId,
+        p_franchise_id: franchiseId,
+        p_difficolta: difficolta,
+        p_risposte: risposte.map((r) => ({
+          character_id: r.characterId,
+          corretto: r.corretto,
+        })),
+      });
+      if (error) throw error;
     },
     []
   );

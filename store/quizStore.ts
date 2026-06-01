@@ -4,6 +4,7 @@
  * statistiche avviene altrove (hooks/useStats).
  */
 import { create } from 'zustand';
+import * as Crypto from 'expo-crypto';
 import type { AnswerResult, QuizConfig, QuizQuestion } from '@/types';
 
 interface QuizState {
@@ -11,6 +12,8 @@ interface QuizState {
   questions: QuizQuestion[];
   currentIndex: number;
   risposte: AnswerResult[];
+  /** Id stabile della partita: chiave di idempotenza per il salvataggio. */
+  attemptId: string | null;
 
   // azioni
   initQuiz: (config: QuizConfig, questions: QuizQuestion[]) => void;
@@ -29,9 +32,10 @@ export const useQuizStore = create<QuizState>((set, get) => ({
   questions: [],
   currentIndex: 0,
   risposte: [],
+  attemptId: null,
 
   initQuiz: (config, questions) =>
-    set({ config, questions, currentIndex: 0, risposte: [] }),
+    set({ config, questions, currentIndex: 0, risposte: [], attemptId: Crypto.randomUUID() }),
 
   answer: (scelto) => {
     const { questions, currentIndex, risposte } = get();
@@ -49,7 +53,7 @@ export const useQuizStore = create<QuizState>((set, get) => ({
   next: () => set((s) => ({ currentIndex: s.currentIndex + 1 })),
 
   reset: () =>
-    set({ config: null, questions: [], currentIndex: 0, risposte: [] }),
+    set({ config: null, questions: [], currentIndex: 0, risposte: [], attemptId: null }),
 
   isFinished: () => {
     const { currentIndex, questions } = get();
