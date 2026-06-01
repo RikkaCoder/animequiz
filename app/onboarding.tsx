@@ -2,18 +2,9 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useProfile } from '@/hooks/useProfile';
-import { AVATARS } from '@/constants/config';
+import { AVATARS, AVATAR_EMOJI } from '@/constants/config';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import type { AvatarId } from '@/constants/config';
-
-const AVATAR_EMOJI: Record<AvatarId, string> = {
-  pikachu: '⚡',
-  charmander: '🔥',
-  bulbasaur: '🌿',
-  squirtle: '💧',
-  eevee: '🦊',
-  jigglypuff: '🎵',
-};
 
 export default function OnboardingScreen() {
   const { creaProfile } = useProfile();

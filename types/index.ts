@@ -3,7 +3,8 @@
  * Tenere questo file come unica fonte di verità per le entità.
  */
 
-export type Difficolta = 'facile' | 'medio' | 'difficile' | 'estremo';
+import type { Difficolta } from './database';
+export type { Difficolta };
 
 export interface Franchise {
   id: string;
@@ -73,5 +74,5 @@ export interface AnswerResult {
 export interface QuizConfig {
   franchiseId: string;
   difficolta: Difficolta;
-  numeroDomante: number;
+  numeroDomande: number;
 }

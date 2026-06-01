@@ -11,12 +11,13 @@ import { useAuth } from '@/hooks/useAuth';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 
 export default function LoginScreen() {
-  const { signInWithEmail, signUpWithEmail } = useAuth();
+  const { signInWithEmail, signUpWithEmail, resetPassword } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [busy, setBusy] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
+  const [resetSent, setResetSent] = useState(false);
 
   async function handleSubmit() {
     setErrore(null);
@@ -29,6 +30,21 @@ export default function LoginScreen() {
         : typeof e === 'object' && e !== null && 'message' in e
           ? String((e as { message: unknown }).message)
           : 'Errore sconosciuto';
+      setErrore(msg);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleReset() {
+    if (!email) { setErrore('Inserisci la tua email prima di resettare la password.'); return; }
+    setErrore(null);
+    setBusy(true);
+    try {
+      await resetPassword(email);
+      setResetSent(true);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Errore durante il reset';
       setErrore(msg);
     } finally {
       setBusy(false);
@@ -57,18 +73,24 @@ export default function LoginScreen() {
           onChangeText={setPassword}
         />
         {errore && <Text style={styles.errore}>{errore}</Text>}
+        {resetSent && <Text style={styles.success}>Email di reset inviata! Controlla la casella.</Text>}
         <PixelButton
           label={busy ? 'Attendi…' : mode === 'login' ? 'Accedi' : 'Registrati'}
           onPress={handleSubmit}
         />
         <Text
           style={styles.toggle}
-          onPress={() => setMode(mode === 'login' ? 'signup' : 'login')}
+          onPress={() => { setMode(mode === 'login' ? 'signup' : 'login'); setErrore(null); setResetSent(false); }}
         >
           {mode === 'login'
             ? 'Non hai un account? Registrati'
             : 'Hai già un account? Accedi'}
         </Text>
+        {mode === 'login' && (
+          <Text style={styles.reset} onPress={handleReset}>
+            Password dimenticata?
+          </Text>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -100,5 +122,16 @@ const styles = StyleSheet.create({
     color: Colors.rossoErrore,
     textAlign: 'center',
     fontSize: Typography.sizes.small,
+  },
+  success: {
+    color: Colors.verde,
+    textAlign: 'center',
+    fontSize: Typography.sizes.small,
+  },
+  reset: {
+    color: Colors.grigioMedio,
+    textAlign: 'center',
+    fontSize: Typography.sizes.small,
+    marginTop: -Spacing.sm,
   },
 });

@@ -3,7 +3,7 @@
  * poi costruisce il quiz e naviga alla schermata di gioco.
  */
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { PixelButton } from '@/components/PixelButton';
@@ -36,7 +36,7 @@ export default function ImpostazioniScreen() {
       }
       const n = numero ?? pool.length;
       const questions = buildQuiz(pool, n, difficolta);
-      initQuiz({ franchiseId, difficolta, numeroDomante: n }, questions);
+      initQuiz({ franchiseId, difficolta, numeroDomande: n }, questions);
       router.replace('/quiz');
     } catch (e) {
       Alert.alert('Errore', e instanceof Error ? e.message : 'Riprova');
@@ -47,6 +47,12 @@ export default function ImpostazioniScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      {busy && (
+        <View style={styles.overlay}>
+          <ActivityIndicator size="large" color={Colors.giallo} />
+          <Text style={styles.overlayText}>Carico le domande…</Text>
+        </View>
+      )}
       <View style={styles.content}>
         <Text style={styles.title}>Impostazioni</Text>
 
@@ -99,4 +105,13 @@ const styles = StyleSheet.create({
     textTransform: 'capitalize',
   },
   chipActive: { backgroundColor: Colors.giallo },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    zIndex: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  overlayText: { color: Colors.bianco, fontWeight: '600', fontSize: Typography.sizes.body },
 });

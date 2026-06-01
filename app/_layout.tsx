@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useAuth } from '@/hooks/useAuth';
+import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/hooks/useProfile';
 
-export default function RootLayout() {
+function NavigationGuard() {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const { profile, loading: profileLoading } = useProfile();
   const segments = useSegments();
@@ -37,5 +37,13 @@ export default function RootLayout() {
         <Stack.Screen name="risultato" options={{ gestureEnabled: false }} />
       </Stack>
     </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <NavigationGuard />
+    </AuthProvider>
   );
 }

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useStats } from '@/hooks/useStats';
 import { useAuth } from '@/hooks/useAuth';
 import { useGlobalStats } from '@/hooks/useGlobalStats';
+import { AVATAR_EMOJI } from '@/constants/config';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import type { ClassificaEntry, PokemonDifficile } from '@/hooks/useGlobalStats';
 import type { Difficolta, UserStats } from '@/types';
@@ -15,14 +16,6 @@ const LABEL_DIFFICOLTA: Record<Difficolta, string> = {
   estremo: 'Estremo',
 };
 
-const AVATAR_EMOJI: Record<string, string> = {
-  pikachu: '⚡',
-  charmander: '🔥',
-  bulbasaur: '🌿',
-  squirtle: '💧',
-  eevee: '🦊',
-  jigglypuff: '🎵',
-};
 
 const MEDAL = ['🥇', '🥈', '🥉'];
 

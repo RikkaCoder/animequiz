@@ -3,16 +3,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PixelButton } from '@/components/PixelButton';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
+import { AVATAR_EMOJI } from '@/constants/config';
 import { Colors, Spacing, Typography } from '@/constants/theme';
-
-const AVATAR_EMOJI: Record<string, string> = {
-  pikachu: '⚡',
-  charmander: '🔥',
-  bulbasaur: '🌿',
-  squirtle: '💧',
-  eevee: '🦊',
-  jigglypuff: '🎵',
-};
 
 export default function ProfiloScreen() {
   const { signOut } = useAuth();

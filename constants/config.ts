@@ -27,3 +27,12 @@ export const AVATARS = [
 ] as const;
 
 export type AvatarId = (typeof AVATARS)[number];
+
+export const AVATAR_EMOJI: Record<string, string> = {
+  pikachu: '⚡',
+  charmander: '🔥',
+  bulbasaur: '🌿',
+  squirtle: '💧',
+  eevee: '🦊',
+  jigglypuff: '🎵',
+};
