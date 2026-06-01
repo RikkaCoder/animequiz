@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useProfile } from '@/hooks/useProfile';
 import { AVATARS, AVATAR_EMOJI } from '@/constants/config';
@@ -22,14 +22,17 @@ export default function OnboardingScreen() {
       await creaProfile(nick, avatar);
       // Il routing è gestito da _layout.tsx che rileva il profilo creato
     } catch (e) {
-      console.error('ONBOARDING ERROR', e);
-      const msg =
-        e instanceof Error
+      const code = typeof e === 'object' && e !== null && 'code' in e
+        ? (e as { code: unknown }).code
+        : null;
+      const msg = code === '23505'
+        ? 'Nickname già in uso. Scegline un altro.'
+        : e instanceof Error
           ? e.message
           : typeof e === 'object' && e !== null && 'message' in e
             ? String((e as { message: unknown }).message)
-            : JSON.stringify(e);
-      Alert.alert('Errore', msg || JSON.stringify(e));
+            : 'Errore sconosciuto';
+      Alert.alert('Errore', msg);
     } finally {
       setBusy(false);
     }
@@ -43,7 +46,8 @@ export default function OnboardingScreen() {
           <Text style={styles.overlayText}>Salvataggio in corso…</Text>
         </View>
       )}
-      <ScrollView contentContainerStyle={styles.content} pointerEvents={busy ? 'none' : 'auto'}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" pointerEvents={busy ? 'none' : 'auto'}>
         <Text style={styles.title}>Benvenuto!</Text>
         <Text style={styles.subtitle}>Scegli il tuo nickname e avatar per iniziare.</Text>
 
@@ -85,12 +89,14 @@ export default function OnboardingScreen() {
           <Text style={styles.buttonLabel}>{busy ? 'Salvo...' : 'Inizia a giocare'}</Text>
         </TouchableOpacity>
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bluNotte },
+  flex: { flex: 1 },
   content: { padding: Spacing.lg, gap: Spacing.md },
   title: {
     fontSize: Typography.sizes.h1,

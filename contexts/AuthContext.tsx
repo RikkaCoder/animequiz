@@ -23,10 +23,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
-    });
+    supabase.auth.getSession()
+      .then(({ data }) => setSession(data.session))
+      .catch(() => {/* network error: remain unauthenticated */})
+      .finally(() => setLoading(false));
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);

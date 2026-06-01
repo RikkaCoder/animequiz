@@ -1,10 +1,5 @@
-/**
- * Schermata Quiz. Orchestra store + componenti + suoni.
- * Mostra immagine e 4 opzioni; dopo la risposta rivela il feedback e,
- * dopo una breve pausa, passa alla domanda successiva o ai risultati.
- */
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { CharacterCard } from '@/components/CharacterCard';
@@ -12,7 +7,7 @@ import { OptionButton, type OptionState } from '@/components/OptionButton';
 import { useQuizStore } from '@/store/quizStore';
 import { useSound } from '@/hooks/useSound';
 import { FEEDBACK_DELAY_MS } from '@/constants/config';
-import { Colors, Spacing, Typography } from '@/constants/theme';
+import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 
 export default function QuizScreen() {
   const router = useRouter();
@@ -22,18 +17,31 @@ export default function QuizScreen() {
   const currentIndex = useQuizStore((s) => s.currentIndex);
   const answer = useQuizStore((s) => s.answer);
   const next = useQuizStore((s) => s.next);
+  const reset = useQuizStore((s) => s.reset);
 
   const [scelto, setScelto] = useState<string | null>(null);
   const q = questions[currentIndex];
 
-  // Redirect home solo se il quiz non è mai stato inizializzato (nessuna domanda caricata).
-  // NON quando il quiz è finito (currentIndex >= questions.length): in quel caso
-  // è quiz.tsx stesso ad aver già navigato a /risultato.
   useEffect(() => {
     if (questions.length === 0) router.replace('/');
   }, [questions.length, router]);
 
   if (!q) return null;
+
+  function handleEsci() {
+    Alert.alert(
+      'Abbandona partita',
+      'Vuoi davvero uscire? I progressi non verranno salvati.',
+      [
+        { text: 'Continua', style: 'cancel' },
+        {
+          text: 'Esci',
+          style: 'destructive',
+          onPress: () => { reset(); router.replace('/'); },
+        },
+      ]
+    );
+  }
 
   function statoOpzione(label: string): OptionState {
     if (!scelto) return 'neutro';
@@ -52,7 +60,7 @@ export default function QuizScreen() {
     setTimeout(() => {
       setScelto(null);
       if (currentIndex + 1 >= questions.length) {
-        next(); // porta currentIndex oltre la fine → isFinished
+        next();
         router.replace('/risultato');
       } else {
         next();
@@ -60,13 +68,23 @@ export default function QuizScreen() {
     }, FEEDBACK_DELAY_MS);
   }
 
+  const progresso = questions.length > 0 ? (currentIndex + 1) / questions.length : 0;
+
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.counter}>
-          {currentIndex + 1} / {questions.length}
-        </Text>
+      <View style={styles.header}>
+        <Pressable onPress={handleEsci} style={styles.esciBtn} hitSlop={12}>
+          <Text style={styles.esciLabel}>✕</Text>
+        </Pressable>
+        <Text style={styles.counter}>{currentIndex + 1} / {questions.length}</Text>
+        <View style={styles.esciBtn} />
+      </View>
 
+      <View style={styles.progressBarBg}>
+        <View style={[styles.progressBarFill, { width: `${progresso * 100}%` }]} />
+      </View>
+
+      <View style={styles.content}>
         <CharacterCard immagineUrl={q.character.immagineUrl} nome={q.rispostaCorretta} />
 
         <Text style={styles.domanda}>Chi è questo personaggio?</Text>
@@ -90,8 +108,30 @@ export default function QuizScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bluNotte },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm,
+  },
+  esciBtn: { width: 36, alignItems: 'center' },
+  esciLabel: { color: Colors.grigioMedio, fontSize: 20, fontWeight: '600' },
+  counter: { color: Colors.giallo, fontWeight: '700', fontSize: Typography.sizes.body },
+  progressBarBg: {
+    height: 4,
+    backgroundColor: Colors.grigioScuro,
+    marginHorizontal: Spacing.lg,
+    marginTop: Spacing.sm,
+    borderRadius: Radius.full,
+    overflow: 'hidden',
+  },
+  progressBarFill: {
+    height: 4,
+    backgroundColor: Colors.giallo,
+    borderRadius: Radius.full,
+  },
   content: { flex: 1, padding: Spacing.lg, gap: Spacing.lg },
-  counter: { color: Colors.giallo, textAlign: 'center', fontWeight: '700' },
   domanda: {
     color: Colors.bianco,
     textAlign: 'center',

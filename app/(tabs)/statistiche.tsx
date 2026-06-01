@@ -38,22 +38,28 @@ export default function StatisticheScreen() {
   const [stats, setStats] = useState<UserStats[]>([]);
   const [topErrori, setTopErrori] = useState<TopErrore[]>([]);
   const [loadingPersonale, setLoadingPersonale] = useState(true);
+  const [errorePersonale, setErrorePersonale] = useState(false);
 
   const [classifica, setClassifica] = useState<ClassificaEntry[]>([]);
   const [pokemonDifficili, setPokemonDifficili] = useState<PokemonDifficile[]>([]);
   const [loadingGlobale, setLoadingGlobale] = useState(true);
+  const [erroreGlobale, setErroreGlobale] = useState(false);
 
   useEffect(() => {
     if (!user) { setLoadingPersonale(false); return; }
+    setErrorePersonale(false);
     Promise.all([leggiStats(), leggiTopErrori(5)])
       .then(([s, e]) => { setStats(s); setTopErrori(e); })
+      .catch(() => setErrorePersonale(true))
       .finally(() => setLoadingPersonale(false));
   }, [user]);
 
   useEffect(() => {
     if (!user) { setLoadingGlobale(false); return; }
+    setErroreGlobale(false);
     Promise.all([leggiClassifica(), leggiPokemonPiuDifficili(5)])
       .then(([c, p]) => { setClassifica(c); setPokemonDifficili(p); })
+      .catch(() => setErroreGlobale(true))
       .finally(() => setLoadingGlobale(false));
   }, [user]);
 
@@ -102,6 +108,8 @@ export default function StatisticheScreen() {
         {tab === 'personale' && (
           loadingPersonale ? (
             <ActivityIndicator color={Colors.giallo} style={{ marginTop: Spacing.xl }} />
+          ) : errorePersonale ? (
+            <Text style={styles.errore}>Impossibile caricare le statistiche. Controlla la connessione.</Text>
           ) : stats.length === 0 ? (
             <Text style={styles.info}>Gioca la tua prima partita per vedere le statistiche!</Text>
           ) : (
@@ -155,6 +163,8 @@ export default function StatisticheScreen() {
         {tab === 'globale' && (
           loadingGlobale ? (
             <ActivityIndicator color={Colors.giallo} style={{ marginTop: Spacing.xl }} />
+          ) : erroreGlobale ? (
+            <Text style={styles.errore}>Impossibile caricare le statistiche globali.</Text>
           ) : (
             <>
               <View style={styles.card}>
@@ -215,6 +225,7 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.lg, gap: Spacing.md },
   title: { fontSize: Typography.sizes.h1, fontWeight: '800', color: Colors.giallo },
   info: { color: Colors.grigioMedio, marginTop: Spacing.sm },
+  errore: { color: Colors.rossoErrore, marginTop: Spacing.md, textAlign: 'center' },
   tabRow: { flexDirection: 'row', gap: Spacing.sm },
   tabBtn: {
     flex: 1,

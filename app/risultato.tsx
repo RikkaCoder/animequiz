@@ -2,7 +2,7 @@
  * Schermata Risultato. Mostra punteggio, valutazione e riepilogo errori.
  * Salva la partita su Supabase tramite useStats.
  */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -31,6 +31,7 @@ export default function RisultatoScreen() {
   const punteggio = risposte.filter((r) => r.corretto).length;
   const totale = questions.length;
   const pct = totale > 0 ? Math.round((punteggio / totale) * 100) : 0;
+  const [saveError, setSaveError] = useState(false);
 
   useEffect(() => {
     if (config) {
@@ -39,9 +40,7 @@ export default function RisultatoScreen() {
         difficolta: config.difficolta,
         risposte,
         punteggio,
-      }).catch((err) => console.error('SALVA PARTITA ERROR', err));
-    } else {
-      console.warn('RISULTATO: config è null, statistiche non salvate');
+      }).catch(() => setSaveError(true));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -72,6 +71,14 @@ export default function RisultatoScreen() {
         </Text>
         <Text style={styles.pct}>{pct}% di risposte corrette</Text>
 
+        {saveError && (
+          <View style={styles.saveErrorBox}>
+            <Text style={styles.saveErrorText}>
+              ⚠️ Statistiche non salvate. Controlla la connessione.
+            </Text>
+          </View>
+        )}
+
         {errori.length > 0 && (
           <View style={styles.erroriBox}>
             <Text style={styles.erroriTitolo}>Da ripassare:</Text>
@@ -97,6 +104,12 @@ const styles = StyleSheet.create({
   titolo: { fontSize: Typography.sizes.h1, fontWeight: '800', color: Colors.giallo, textAlign: 'center' },
   punteggio: { fontSize: 48, fontWeight: '800', color: Colors.bianco, textAlign: 'center' },
   pct: { color: Colors.grigioMedio, textAlign: 'center', marginBottom: Spacing.md },
+  saveErrorBox: {
+    backgroundColor: '#3D1A00',
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+  },
+  saveErrorText: { color: '#FFB347', fontSize: Typography.sizes.small, textAlign: 'center' },
   erroriBox: { backgroundColor: Colors.bianco, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.sm },
   erroriTitolo: { fontWeight: '700', color: Colors.bluNotte },
   erroreRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },

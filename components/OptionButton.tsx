@@ -1,10 +1,5 @@
-/**
- * Bottone di risposta. Cambia stile in base allo stato:
- * - neutro: in attesa di risposta
- * - corretto: verde (risposta giusta)
- * - errato: rosso (scelta sbagliata dall'utente)
- */
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 
 export type OptionState = 'neutro' | 'corretto' | 'errato';
@@ -16,30 +11,65 @@ interface Props {
   onPress: () => void;
 }
 
+const ICON: Record<OptionState, string> = {
+  neutro: '',
+  corretto: '✓',
+  errato: '✕',
+};
+
 export function OptionButton({ label, state, disabled, onPress }: Props) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const translateX = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (state === 'corretto') {
+      Animated.spring(scale, {
+        toValue: 1.04,
+        friction: 3,
+        tension: 200,
+        useNativeDriver: true,
+      }).start(() =>
+        Animated.spring(scale, { toValue: 1, friction: 5, useNativeDriver: true }).start()
+      );
+    } else if (state === 'errato') {
+      Animated.sequence([
+        Animated.timing(translateX, { toValue: -8, duration: 60, useNativeDriver: true }),
+        Animated.timing(translateX, { toValue: 8, duration: 60, useNativeDriver: true }),
+        Animated.timing(translateX, { toValue: -6, duration: 60, useNativeDriver: true }),
+        Animated.timing(translateX, { toValue: 6, duration: 60, useNativeDriver: true }),
+        Animated.timing(translateX, { toValue: 0, duration: 60, useNativeDriver: true }),
+      ]).start();
+    }
+  }, [state, scale, translateX]);
+
+  const icon = ICON[state];
+
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => [
-        styles.base,
-        state === 'corretto' && styles.corretto,
-        state === 'errato' && styles.errato,
-        pressed && !disabled && styles.pressed,
-      ]}
-    >
-      <Text
-        style={[
-          styles.label,
-          state === 'corretto' && styles.labelCorretto,
-          state === 'errato' && styles.labelErrato,
+    <Animated.View style={{ transform: [{ scale }, { translateX }] }}>
+      <Pressable
+        onPress={onPress}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}${icon ? `, ${state === 'corretto' ? 'corretto' : 'errato'}` : ''}`}
+        style={({ pressed }) => [
+          styles.base,
+          state === 'corretto' && styles.corretto,
+          state === 'errato' && styles.errato,
+          pressed && !disabled && styles.pressed,
         ]}
       >
-        {label}
-      </Text>
-    </Pressable>
+        <Text
+          style={[
+            styles.label,
+            state === 'corretto' && styles.labelCorretto,
+            state === 'errato' && styles.labelErrato,
+          ]}
+          numberOfLines={2}
+        >
+          {icon ? `${icon} ${label}` : label}
+        </Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 

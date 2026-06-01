@@ -15,13 +15,18 @@ export default function HomeScreen() {
   const router = useRouter();
   const [franchises, setFranchises] = useState<Franchise[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errore, setErrore] = useState(false);
 
-  useEffect(() => {
+  function carica() {
+    setErrore(false);
+    setLoading(true);
     getFranchisesAttivi()
       .then(setFranchises)
-      .catch((e) => console.error('Errore caricamento franchise:', e))
+      .catch(() => setErrore(true))
       .finally(() => setLoading(false));
-  }, []);
+  }
+
+  useEffect(() => { carica(); }, []);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -31,6 +36,13 @@ export default function HomeScreen() {
 
         {loading ? (
           <Text style={styles.info}>Caricamento…</Text>
+        ) : errore ? (
+          <View style={styles.erroreBox}>
+            <Text style={styles.erroreText}>Impossibile caricare i contenuti.</Text>
+            <PixelButton label="Riprova" onPress={carica} />
+          </View>
+        ) : franchises.length === 0 ? (
+          <Text style={styles.info}>Nessun franchise disponibile al momento.</Text>
         ) : (
           franchises.map((f) => (
             <View key={f.id} style={styles.franchiseCard}>
@@ -68,6 +80,8 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
   },
   info: { color: Colors.bianco, textAlign: 'center' },
+  erroreBox: { alignItems: 'center', gap: Spacing.md, marginTop: Spacing.lg },
+  erroreText: { color: Colors.grigioMedio, textAlign: 'center' },
   franchiseCard: {
     backgroundColor: Colors.bianco,
     borderRadius: 16,

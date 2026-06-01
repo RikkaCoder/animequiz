@@ -8,3 +8,8 @@ web-build/
 expo-env.d.ts
 ios/
 android/
+
+# Claude Code local config
+.claude/settings.local.json
+.mcp.json
+

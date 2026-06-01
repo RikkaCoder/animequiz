@@ -4,7 +4,7 @@
  * direttamente le password.
  */
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PixelButton } from '@/components/PixelButton';
 import { useAuth } from '@/hooks/useAuth';
@@ -53,6 +53,7 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={styles.content}>
         <Text style={styles.title}>Anime Quiz</Text>
         <TextInput
@@ -92,12 +93,14 @@ export default function LoginScreen() {
           </Text>
         )}
       </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bluNotte },
+  flex: { flex: 1 },
   content: { flex: 1, justifyContent: 'center', padding: Spacing.lg, gap: Spacing.md },
   title: {
     fontSize: Typography.sizes.h1,

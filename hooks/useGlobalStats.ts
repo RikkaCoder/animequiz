@@ -31,7 +31,8 @@ export function useGlobalStats() {
       if (difficolta) query = query.eq('difficolta', difficolta);
 
       const { data: stats, error } = await query;
-      if (error || !stats?.length) return [];
+      if (error) throw error;
+      if (!stats?.length) return [];
 
       const userIds = [...new Set(stats.map((s) => s.user_id))];
       const { data: profiles } = await supabase
@@ -58,10 +59,12 @@ export function useGlobalStats() {
 
   const leggiPokemonPiuDifficili = useCallback(
     async (limit = 5): Promise<PokemonDifficile[]> => {
-      const { data: errors } = await supabase
+      const { data: errors, error } = await supabase
         .from('character_errors')
-        .select('character_id, volte_errato, volte_visto');
+        .select('character_id, volte_errato, volte_visto')
+        .limit(10000);
 
+      if (error) throw error;
       if (!errors?.length) return [];
 
       // Aggrega per personaggio su tutti gli utenti

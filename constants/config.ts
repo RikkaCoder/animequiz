@@ -9,7 +9,7 @@ export const DEFAULT_QUIZ_LENGTH = 10;
 export const OPTIONS_PER_QUESTION = 4;
 
 /** Pausa (ms) tra il feedback della risposta e la domanda successiva. */
-export const FEEDBACK_DELAY_MS = 800;
+export const FEEDBACK_DELAY_MS = 1200;
 
 /** Slug del franchise attivo nella beta. */
 export const BETA_FRANCHISE_SLUG = 'pokemon';

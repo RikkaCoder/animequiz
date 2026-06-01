@@ -3,7 +3,7 @@
  * poi costruisce il quiz e naviga alla schermata di gioco.
  */
 import { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { PixelButton } from '@/components/PixelButton';
@@ -79,12 +79,12 @@ export default function ImpostazioniScreen() {
 
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
-    <Text
+    <Pressable
       onPress={onPress}
-      style={[styles.chip, active && styles.chipActive]}
+      style={({ pressed }) => [styles.chip, active && styles.chipActive, pressed && styles.chipPressed]}
     >
-      {label}
-    </Text>
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -95,16 +95,23 @@ const styles = StyleSheet.create({
   label: { color: Colors.bianco, fontWeight: '600', marginTop: Spacing.md },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   chip: {
-    paddingVertical: Spacing.sm,
+    paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.md,
     borderRadius: Radius.full,
     backgroundColor: Colors.bianco,
-    color: Colors.bluNotte,
-    fontWeight: '600',
     overflow: 'hidden',
-    textTransform: 'capitalize',
+    minWidth: 56,
+    alignItems: 'center',
   },
   chipActive: { backgroundColor: Colors.giallo },
+  chipPressed: { opacity: 0.75 },
+  chipText: {
+    color: Colors.bluNotte,
+    fontWeight: '600',
+    textTransform: 'capitalize',
+    fontSize: Typography.sizes.small,
+  },
+  chipTextActive: { color: Colors.bluNotte },
   overlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.6)',

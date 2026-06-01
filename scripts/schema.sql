@@ -37,9 +37,10 @@ CREATE UNIQUE INDEX characters_franchise_numero_unique ON characters(franchise_i
 -- ── PROFILES (estende auth.users) ───────────────────────────
 CREATE TABLE profiles (
   id         uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  nickname   text NOT NULL,
+  nickname   text NOT NULL CHECK (char_length(nickname) BETWEEN 1 AND 20),
   avatar_id  text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (nickname)
 );
 
 -- ── USER_STATS ──────────────────────────────────────────────
@@ -48,10 +49,10 @@ CREATE TABLE user_stats (
   user_id           uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   franchise_id      uuid NOT NULL REFERENCES franchises(id) ON DELETE CASCADE,
   difficolta        difficolta NOT NULL,
-  partite_giocate   int NOT NULL DEFAULT 0,
-  risposte_corrette int NOT NULL DEFAULT 0,
-  domande_totali    int NOT NULL DEFAULT 0,
-  record_punteggio  int NOT NULL DEFAULT 0,
+  partite_giocate   int NOT NULL DEFAULT 0 CHECK (partite_giocate >= 0),
+  risposte_corrette int NOT NULL DEFAULT 0 CHECK (risposte_corrette >= 0),
+  domande_totali    int NOT NULL DEFAULT 0 CHECK (domande_totali >= 0),
+  record_punteggio  int NOT NULL DEFAULT 0 CHECK (record_punteggio >= 0),
   updated_at        timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, franchise_id, difficolta)
 );
