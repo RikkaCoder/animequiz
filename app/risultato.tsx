@@ -74,7 +74,7 @@ export default function RisultatoScreen() {
   function giocaAncora() {
     const cfg = config;
     reset();
-    if (cfg) router.replace({ pathname: '/impostazioni', params: { franchiseId: cfg.franchiseId } });
+    if (cfg) router.replace({ pathname: '/impostazioni', params: { franchiseId: cfg.franchiseId, franchiseSlug: cfg.franchiseSlug } });
     else router.replace('/');
   }
 

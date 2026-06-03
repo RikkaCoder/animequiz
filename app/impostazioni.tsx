@@ -2,7 +2,7 @@
  * Schermata Impostazioni Partita: scelta generazione (solo Pokémon),
  * difficoltà e numero domande, poi costruisce il quiz e naviga alla partita.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -28,40 +28,43 @@ export default function ImpostazioniScreen() {
   const [numero, setNumero] = useState<number | null>(DEFAULT_QUIZ_LENGTH);
   const [busy, setBusy] = useState(false);
 
-  // Generazioni disponibili (derivate dai personaggi caricati in background)
+  // Pool personaggi (caricato in background subito dopo il mount)
+  const [personaggi, setPersonaggi] = useState<Character[]>([]);
+  const [caricandoPersonaggi, setCaricandoPersonaggi] = useState(true);
+
+  // Generazioni (solo Pokémon): derivate dal pool una volta caricato
   const [generazioniDisponibili, setGenerazioniDisponibili] = useState<number[]>([]);
   const [generazioniSelezionate, setGenerazioniSelezionate] = useState<number[]>([]);
 
-  // Cache personaggi: evita un secondo fetch quando l'utente clicca "Inizia"
-  const personaggiRef = useRef<Character[]>([]);
-  const fetchRef = useRef<Promise<Character[]> | null>(null);
-
   useEffect(() => {
     if (!franchiseId) return;
-    const p = getCharactersByFranchise(franchiseId);
-    fetchRef.current = p;
-    p.then((chars) => {
-      personaggiRef.current = chars;
-      fetchRef.current = null;
-      if (franchiseSlug === 'pokemon') {
-        const genSet = new Set<number>();
-        for (const c of chars) {
-          if (c.numeroOrdine != null) {
-            const g = getNumeroGenerazione(c.numeroOrdine);
-            if (g != null) genSet.add(g);
+    setCaricandoPersonaggi(true);
+    getCharactersByFranchise(franchiseId)
+      .then((chars) => {
+        setPersonaggi(chars);
+        if (franchiseSlug === 'pokemon') {
+          const genSet = new Set<number>();
+          for (const c of chars) {
+            if (c.numeroOrdine != null) {
+              const g = getNumeroGenerazione(c.numeroOrdine);
+              if (g != null) genSet.add(g);
+            }
           }
+          const gens = Array.from(genSet).sort((a, b) => a - b);
+          setGenerazioniDisponibili(gens);
+          setGenerazioniSelezionate(gens);
         }
-        const gens = Array.from(genSet).sort((a, b) => a - b);
-        setGenerazioniDisponibili(gens);
-        setGenerazioniSelezionate(gens);
-      }
-    }).catch(() => { fetchRef.current = null; });
+      })
+      .catch(() => {
+        // Il pool verrà caricato di nuovo in avvia() se necessario
+      })
+      .finally(() => setCaricandoPersonaggi(false));
   }, [franchiseId, franchiseSlug]);
 
   function toggleGenerazione(num: number) {
     setGenerazioniSelezionate((prev) => {
       if (prev.includes(num)) {
-        if (prev.length === 1) return prev; // almeno 1 selezionata
+        if (prev.length === 1) return prev; // almeno 1 deve restare selezionata
         return prev.filter((g) => g !== num);
       }
       return [...prev, num].sort((a, b) => a - b);
@@ -72,17 +75,10 @@ export default function ImpostazioniScreen() {
     if (!franchiseId) return;
     setBusy(true);
     try {
-      // Usa la cache; se non disponibile, attende il fetch in corso o ne avvia uno nuovo
-      let pool: Character[];
-      if (personaggiRef.current.length > 0) {
-        pool = personaggiRef.current;
-      } else if (fetchRef.current) {
-        pool = await fetchRef.current;
-        personaggiRef.current = pool;
-      } else {
-        pool = await getCharactersByFranchise(franchiseId);
-        personaggiRef.current = pool;
-      }
+      // Usa la cache; se non disponibile (fetch fallito), ritenta ora
+      let pool: Character[] = personaggi.length > 0
+        ? personaggi
+        : await getCharactersByFranchise(franchiseId);
 
       // Filtra per generazione (solo Pokémon con più generazioni disponibili)
       if (franchiseSlug === 'pokemon' && generazioniDisponibili.length > 1) {
@@ -116,7 +112,7 @@ export default function ImpostazioniScreen() {
     }
   }
 
-  const mostraGenerazioni = franchiseSlug === 'pokemon' && generazioniDisponibili.length > 1;
+  const mostraGenerazioni = franchiseSlug === 'pokemon' && (caricandoPersonaggi || generazioniDisponibili.length > 1);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.sfondo }]}>
@@ -132,20 +128,24 @@ export default function ImpostazioniScreen() {
         {mostraGenerazioni && (
           <>
             <Text style={styles.label}>Generazione</Text>
-            <View style={styles.row}>
-              {generazioniDisponibili.map((num) => {
-                const gen = GENERAZIONI.find((g) => g.numero === num)!;
-                return (
-                  <Chip
-                    key={num}
-                    label={gen.label}
-                    active={generazioniSelezionate.includes(num)}
-                    activeColor={theme.primario}
-                    onPress={() => toggleGenerazione(num)}
-                  />
-                );
-              })}
-            </View>
+            {caricandoPersonaggi ? (
+              <ActivityIndicator color={theme.primario} style={styles.genLoader} />
+            ) : (
+              <View style={styles.row}>
+                {generazioniDisponibili.map((num) => {
+                  const gen = GENERAZIONI.find((g) => g.numero === num)!;
+                  return (
+                    <Chip
+                      key={num}
+                      label={gen.label}
+                      active={generazioniSelezionate.includes(num)}
+                      activeColor={theme.primario}
+                      onPress={() => toggleGenerazione(num)}
+                    />
+                  );
+                })}
+              </View>
+            )}
           </>
         )}
 
@@ -189,6 +189,7 @@ const styles = StyleSheet.create({
   title: { fontSize: Typography.sizes.h1, fontWeight: '800', color: Colors.giallo, marginBottom: Spacing.md },
   label: { color: Colors.bianco, fontWeight: '600', marginTop: Spacing.md },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  genLoader: { marginTop: Spacing.sm },
   chip: {
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.md,
